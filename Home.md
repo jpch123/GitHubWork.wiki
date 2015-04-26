@@ -32,6 +32,7 @@
 
 # 公众平台sdk
 # sdk初始化
+
   `RcsPublicPlatformFactory.init(context, "UA token=\"" + localToken + "\"", phoneNum, sipUri, REALM);`
 ## 需要sdk 提供的接口
 * 是否有未读消息,判断新消息列表里是否显示红点
@@ -46,15 +47,22 @@
 `PublicListDAO dao = new PublicListDAO(App.getContext());
 		PublicListView bean = dao.getNewMessage(getGlobalVarUserID());`
 * 获得某个公众账号的历史消息,进入回话页下拉刷新时请求数据库
+
 `publicPlatformImpl.getPreMessage(pa_uuid, GlobalVar.userId,
 				timestamp, 1, PAGE_SIZE, pageNum, false,true, mProgressHandler);`
 * 获得某个公众账号某个时间点以后的消息,进入回话页时请求一次用以获得最新的消息
+
 `new MsgUpdate(mActivity).UpdateAndSaveSpecifiedAccount(pa_uuid,new Handler())`
 * 修改消息的阅读状态
+
 `msgContentDAO.setMsgIsRead(userid, pa_uuid, msgid, sendStatus);`
-* 删除消息
+* 删除消息 
+ 待给出删除的结果
+
 `msgContentDAO.deleteUserOneSub(GlobalVar.userId, pa_uuid, msgid);`
 * 获得账号的菜单
+
+`ublicPlatformImpl.getPublicMenu(pa_uuid, timestamp, mHandler);`
 * 单图文混排的view
 * 多图文混排的view
 * 公众账号头像
