@@ -71,79 +71,32 @@
 **待验证**
 
 # 向公众账号发送消息
-## 增加回话类型 
+## 增加回话类型   **手动修改的应该是自动生成的**
 PublicAccount(4)
+## 修改aidl **手动修改的应该是自动生成的**
+interface INgccRemoteService 
+给sendMsg的方法添加回话类型的参数
+增加sendFtpp 方法发送公众账号的文件消息
+对应修改java的实现
+
 ## 文本消息 
-参照pm,增加了发送消息是的参数:回话类型是Single 还是PublicAccount的,在Message里区分公众账号的消息插入数据库,在MessageListener里区分消息公众账号的报告更新文本消息的发送状态
+* 参照pm,增加了发送消息是的参数:回话类型是Single 还是PublicAccount的,
+* 在Message里区分公众账号的消息插入数据库,
+* 在MessageListener里区分消息公众账号的报告更新文本消息的发送状态
+## 文件消息
+参照sendFt的方法添加sendFtpp方法
+* Message 的private static void insertTask(ChatInfo chatInfo,
+			final boolean isMsgReceive, IInsertMessage iInsertMessage, final MessageSession s) 
+里区分公众文件发送并保存的公众账号的数据库里
+* Message 的 public static void updateMsgStatus(final ChatInfo c, final MessageSession s, final IUpdateMessage iUpdateMessage) 区分公众的文件消息修改公众账号数据库的发送状态
 
-`public void run(MessageSession session) {
-		NLog.i(TAG, "run");
-		final MessageSession s = session;
-		if(s != null){
-			if(s.isReport){
-				NLog.d(TAG, s.imdnId + ", " + s.toUri + ", " + s.sendStatus + ", " + s.reportType);
-				if(s.chatType == ChatType.PublicAccount.value()){
-					PublicAccountPlantformHelper.getInstance(mContext).notifiyMeSendMsgState(s);
-				}else {
-					ChatInfo c = new ChatInfo();
-					c.setImdnId(s.imdnId);
-					c.setMsgFrom(NgccTextUtils.toInternaltionalNumber(UserContext.current().getNumber()));
-					c.setMsgTo(NgccTextUtils.dealPhoneNum(s.toUri));
+## 消息报告 (登录移动通行证)
+ * 在pc上使用脚本发送文本消息到公众账号,得到202 ,同时公众账号推送一条Message的消息,
+ * 在手机端发送文消息到公众账号,得到202 ,同上公众账号推送一条invite的消息 sdk 报405 
 
-					if(s.sendStatus == SendStates.Error.value()){
-						c.setStatus(Status.falied);
-					}
-					else if (s.sendStatus == SendStates.OK.value()) {
-						c.setStatus(Status.sent);
-					}
-
-					if(s.reportType == ReportType.Delivered.value()){
-						c.setStatus(Status.received);
-					}
-
-					IUpdateMessage updateCallback = new IUpdateMessage() {
-						@Override
-						public void updateSuccess() {
-							bindService(s);
-						}
-						@Override
-						public void updateFailed() {
-							NLog.e(TAG, "update receive report failed");
-						}
-					};
-					c.setChatType(ChatInfo.ChatType.Single);
-
-					// TODO: need to refact
-					//Message.updateMsgStatus(c, updateCallback);
-					BroadCast.updateStatus(c, updateCallback);
-				}
-
-			} else {
-				NLog.i(TAG, "receive message");
-				Message.insertChatInfo(s, new IInsertMessage() {
-					
-					@Override
-					public void insertSuccess() {
-						bindService(s);
-					}
-					
-					@Override
-					public void insertFailed() {
-						NLog.e(TAG, "insert receive message report failed");
-					}
-					
-					@Override
-					public void hasSameMessage() {
-						NLog.i(TAG, "receive same message");
-					}
-				});
-			}
-		} else {
-			NLog.d(TAG, "message session is null");
-		}
-	}`
-
-
+# 服务器下发的消息 **为处理**
+* 不论文本还是文件都是invite的  +g.3gpp.icsi-ref="urn%3Aurn-7%3A3gpp-service.ims.icsi.oma.cpm.largemsg" 现在没有对应的agent 
+* 处理下发的消息思路是找到消息的分发位置判断出公众账号的进行处理
 
 
 
