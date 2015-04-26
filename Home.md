@@ -68,8 +68,80 @@
 * 公众账号头像
   待定
 * 获得全部账号的消息
-**带验证**
+**待验证**
 
+# 向公众账号发送消息
+## 增加回话类型 
+PublicAccount(4)
+## 文本消息 
+参照pm,增加了发送消息是的参数:回话类型是Single 还是PublicAccount的,在Message里区分公众账号的消息插入数据库,在MessageListener里区分消息公众账号的报告更新文本消息的发送状态
+
+`public void run(MessageSession session) {
+		NLog.i(TAG, "run");
+		final MessageSession s = session;
+		if(s != null){
+			if(s.isReport){
+				NLog.d(TAG, s.imdnId + ", " + s.toUri + ", " + s.sendStatus + ", " + s.reportType);
+				if(s.chatType == ChatType.PublicAccount.value()){
+					PublicAccountPlantformHelper.getInstance(mContext).notifiyMeSendMsgState(s);
+				}else {
+					ChatInfo c = new ChatInfo();
+					c.setImdnId(s.imdnId);
+					c.setMsgFrom(NgccTextUtils.toInternaltionalNumber(UserContext.current().getNumber()));
+					c.setMsgTo(NgccTextUtils.dealPhoneNum(s.toUri));
+
+					if(s.sendStatus == SendStates.Error.value()){
+						c.setStatus(Status.falied);
+					}
+					else if (s.sendStatus == SendStates.OK.value()) {
+						c.setStatus(Status.sent);
+					}
+
+					if(s.reportType == ReportType.Delivered.value()){
+						c.setStatus(Status.received);
+					}
+
+					IUpdateMessage updateCallback = new IUpdateMessage() {
+						@Override
+						public void updateSuccess() {
+							bindService(s);
+						}
+						@Override
+						public void updateFailed() {
+							NLog.e(TAG, "update receive report failed");
+						}
+					};
+					c.setChatType(ChatInfo.ChatType.Single);
+
+					// TODO: need to refact
+					//Message.updateMsgStatus(c, updateCallback);
+					BroadCast.updateStatus(c, updateCallback);
+				}
+
+			} else {
+				NLog.i(TAG, "receive message");
+				Message.insertChatInfo(s, new IInsertMessage() {
+					
+					@Override
+					public void insertSuccess() {
+						bindService(s);
+					}
+					
+					@Override
+					public void insertFailed() {
+						NLog.e(TAG, "insert receive message report failed");
+					}
+					
+					@Override
+					public void hasSameMessage() {
+						NLog.i(TAG, "receive same message");
+					}
+				});
+			}
+		} else {
+			NLog.d(TAG, "message session is null");
+		}
+	}`
 
 
 
